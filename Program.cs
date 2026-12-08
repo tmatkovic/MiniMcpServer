@@ -23,8 +23,11 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
 
 builder.Services.AddSingleton(sales);
 builder.Services.AddMcpServer().WithHttpTransport().WithTools(SalesTools.Create());
+builder.Services.AddSingleton<McpTraceLog>();
+builder.Services.AddHostedService(services => services.GetRequiredService<McpTraceLog>());
 
 var app = builder.Build();
+app.UseMiddleware<McpTraceMiddleware>();
 app.MapMcp("/mcp");
 app.Logger.LogInformation("Loaded {SalesCount} sales rows from {SalesPath}.", sales.Count, salesPath);
 app.Run();
