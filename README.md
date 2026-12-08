@@ -44,3 +44,36 @@ argument object, an empty object, or `null` is accepted by `get_products`. The a
 values. The SDK deserializes argument objects into a dictionary before invoking the adapter: duplicate keys are collapsed
 to the last value, and non-object values other than `null` produce a JSON-RPC error before the adapter runs. Unknown tool
 names and malformed JSON-RPC requests are also handled by the SDK.
+
+## MCP HTTP trace
+
+The server appends to `<content-root>/logs/mcp-communication.jsonl`. The trace is separate from ASP.NET diagnostics
+and only covers `/mcp`, including rejected HTTP methods there. From the content root:
+
+```sh
+tail -F logs/mcp-communication.jsonl | jq --unbuffered -c .
+jq --arg id 'EXCHANGE_ID' 'select(.exchangeId == $id)' logs/mcp-communication.jsonl
+```
+
+Look for `request`, `response_start`, `sse_event` or `response_body`, and `response_end` with the same `exchangeId`.
+`runId` and `sequence` give the file order within one server run. Concurrent exchanges can interleave. `body` contains
+the captured text: for SSE this includes the original event framing. `json`, when present, is the parsed body or SSE
+`data:` payload. `rpcId` retains its JSON type; notifications have no ID. `bodyBytes` counts observed bytes, including
+bytes omitted for redaction or limits. `captureComplete` describes the application's capture. It does not confirm
+delivery to the client or imply that redacted material is present.
+
+The default SDK transport is stateless: successful RPC replies use SSE over the POST, and `GET` and `DELETE` are
+rejected. Protocol failures can return JSON. A classic `notifications/initialized` produces an empty HTTP 202.
+The middleware logs complete SSE events as they pass through; it does not wait for the stream to end.
+
+The trace keeps only selected protocol headers. It uses a per-run pseudonym for MCP session headers and redacts
+recognized credentials and OpenCode session metadata before writing. Redacted JSON may remain under `json`; `body` is
+omitted if the original text would expose a secret. Unparseable text that looks sensitive, invalid UTF-8, and unfinished
+SSE frames can be omitted with a `detail` reason. Keep the log local: arbitrary secrets placed in unlabelled free text
+cannot be reliably detected.
+
+Capture is limited to 64 KiB per request, non-SSE response, or individual SSE frame. Request capture reads and replays
+small bodies locally; larger bodies still go to the SDK. Exceptions and disconnects can leave partial captures.
+Responses generated outside the middleware (for example, requests rejected by Kestrel before routing) and file sends
+are outside body capture. The app does not use file sends for MCP. One writer owns a trace file at a time; if disk
+writes fail or the in-memory queue fills, diagnostics report the loss and a `trace_loss` record is written when possible.
