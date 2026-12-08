@@ -167,6 +167,32 @@ sealed class SalesData
         return new { customerId, products };
     }
 
+    public object GetCustomers()
+    {
+        var customerIds = sales.Select(sale => sale.CustomerId).Distinct().Order().ToArray();
+        return new { customerIds };
+    }
+
+    public object GetCustomerPurchaseDates(int customerId)
+    {
+        if (customerId <= 0)
+        {
+            return Error("invalid_argument", "customerId must be a positive integer.");
+        }
+
+        var purchaseDates = sales.Where(sale => sale.CustomerId == customerId)
+            .Select(sale => sale.PurchaseDate)
+            .Distinct()
+            .Order()
+            .ToArray();
+        if (purchaseDates.Length == 0)
+        {
+            return Error("unknown_customer", $"Customer {customerId} was not found.");
+        }
+
+        return new { customerId, purchaseDates };
+    }
+
     private static string[] ListProducts(IEnumerable<Sale> purchases)
     {
         return purchases.Select(sale => sale.Product)

@@ -1,6 +1,6 @@
 # Mini MCP Sales Server
 
-Mali .NET 10 server koji čita `sales.xlsx` i izlaže četiri prodajna alata preko MCP Streamable HTTP-a. Ulazne sheme i pozivanje metoda obavlja službeni MCP SDK. Server radi bez logiranja i snimanja prometa.
+Mali .NET 10 server koji čita `sales.xlsx` i izlaže šest prodajnih alata preko MCP Streamable HTTP-a. Ulazne sheme i pozivanje metoda obavlja službeni MCP SDK. Server radi bez logiranja i snimanja prometa.
 
 ## Pokretanje
 
@@ -22,8 +22,10 @@ Excel se učitava jednom, prije nego što server počne slušati. Zadani `sales.
 | `get_product_sales_quantity` | `product`, `startDate`, `endDate` | `product`, `startDate`, `endDate`, `quantity` |
 | `get_products` | Bez argumenata | `products` |
 | `get_customer_purchased_products` | `customerId` | `customerId`, `products` |
+| `get_customers` | Bez argumenata | `customerIds` (jedinstveni ID-jevi, uzlazno) |
+| `get_customer_purchase_dates` | `customerId` | `customerId`, `purchaseDates` (jedinstveni datumi, od najstarijeg do najnovijeg) |
 
-`customerId` mora biti pozitivan 32-bitni cijeli broj. Datumi su `YYYY-MM-DD` i oba su uključena u raspon. Razmaci oko naziva proizvoda se uklanjaju, a veličina slova ne utječe na pretragu. Poznat proizvod bez prodaje u rasponu vraća `0`.
+`customerId` mora biti pozitivan 32-bitni cijeli broj. Nepoznat kupac vraća `unknown_customer`. Datumi su u formatu `YYYY-MM-DD`. Raspon za `get_product_sales_quantity` uključuje oba granična datuma. Razmaci oko naziva proizvoda se uklanjaju, a veličina slova ne utječe na pretragu. Poznat proizvod bez prodaje u rasponu vraća `0`.
 
 Rezultat je JSON objekt u `structuredContent`, dostupan i kao JSON tekst u `content`. Poslovne greške imaju `isError: true` i `structuredContent.error` s poljima `code` i `message`. SDK odbija nedostajuće obavezne ili pogrešno tipizirane argumente vlastitom greškom alata, a dodatne ključeve u `arguments` ignorira.
 
@@ -35,7 +37,7 @@ Dok server radi, u drugom terminalu pokreni smoke test (potrebni su Bash, `curl`
 bash scripts/mcp-smoke.sh
 ```
 
-Skripta šalje `initialize` → `notifications/initialized` → `tools/list` → `tools/call` i provjerava popis alata, iznos `568,30 EUR` za kupca `1001` te grešku `unknown_customer` za `9999`. Za drugi port proslijedi URL kao argument skripte.
+Skripta šalje `initialize` → `notifications/initialized` → `tools/list` → `tools/call` i provjerava popis od šest alata, listu kupaca, iznos `568,30 EUR` i datume kupnje za kupca `1001` te grešku `unknown_customer` za `9999`. Za drugi port proslijedi URL kao argument skripte.
 
 Za pregled stvarnih zaglavlja i SSE odgovora na inicijalizaciju:
 
@@ -59,10 +61,11 @@ Za kasnije pozive smoke skripta iz odgovora preuzima dogovorenu verziju i šalje
 
 Ako projekt još nema `opencode.json(c)` ili `.opencode/opencode.json(c)`, kopiraj [primjer](opencode.sales.example.jsonc) u `opencode.jsonc`. Ako konfiguracija postoji, u nju dodaj MCP server `mini-sales`, pripadajuće pravilo i agenta `sales` iz primjera.
 
-U `/mcps` provjeri vezu sa serverom `mini-sales`. `remote` označava HTTP transport i kad oba procesa rade na istom računalu. Za razgovor o prodaji u `/agents` odaberi `sales`; primjer dopušta četiri alata tom agentu.
+U `/mcps` provjeri vezu sa serverom `mini-sales`. `remote` označava HTTP transport i kad oba procesa rade na istom računalu. Za razgovor o prodaji u `/agents` odaberi `sales`; primjer dopušta svih šest alata tom agentu.
 
 ```sh
 opencode run --agent sales 'Koliko je ukupno potrošio kupac 1001?'
+opencode run --agent sales 'Izlistaj sve kupce i reci na koje je datume kupovao kupac 1001.'
 ```
 
 Za originalni Excel očekuj `568,30 EUR`. Za tipkovnice od `2026-10-01` do `2026-11-30` očekuj `7`, a za kupljene proizvode kupca `1002` očekuj `Monitor` i `Mouse`.

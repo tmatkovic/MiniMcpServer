@@ -28,6 +28,15 @@ sealed class SalesTools(SalesData sales)
     public CallToolResult GetCustomerPurchasedProducts([Range(1, int.MaxValue)] int customerId) =>
         ToToolResult(sales.GetCustomerPurchasedProducts(customerId));
 
+    [McpServerTool(Name = "get_customers", ReadOnly = true)]
+    [Description("List all distinct customer IDs in ascending order.")]
+    public CallToolResult GetCustomers() => ToToolResult(sales.GetCustomers());
+
+    [McpServerTool(Name = "get_customer_purchase_dates", ReadOnly = true)]
+    [Description("List the distinct purchase dates for a specific customer, from oldest to newest.")]
+    public CallToolResult GetCustomerPurchaseDates([Range(1, int.MaxValue)] int customerId) =>
+        ToToolResult(sales.GetCustomerPurchaseDates(customerId));
+
     private static CallToolResult ToToolResult(object result)
     {
         // Isti JSON vraćamo kao objekt i kao tekst za klijente koji čitaju samo content.

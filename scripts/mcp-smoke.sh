@@ -73,7 +73,8 @@ post notifications/initialized '{"jsonrpc":"2.0","method":"notifications/initial
 post tools/list '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' 200
 catalog=$(read_reply 2)
 jq -e '([.result.tools[].name] | sort) == [
-    "get_customer_purchased_products", "get_customer_total_spending", "get_product_sales_quantity", "get_products"
+    "get_customer_purchase_dates", "get_customer_purchased_products", "get_customer_total_spending",
+    "get_customers", "get_product_sales_quantity", "get_products"
 ]' <<<"$catalog" >/dev/null
 jq '.result.tools[] | {name, inputSchema}' <<<"$catalog"
 
@@ -93,5 +94,33 @@ unknown=$(read_reply 4)
 jq -e '.result | (.isError == true) and (.structuredContent.error.code == "unknown_customer")' \
     <<<"$unknown" >/dev/null
 jq '.result' <<<"$unknown"
+
+post tools/call \
+    '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"get_customers","arguments":{}}}' \
+    200
+customers=$(read_reply 5)
+jq -e '.result | (.isError != true) and
+    (.structuredContent == {customerIds: [1001, 1002, 1003, 1004]}) and
+    ((.content[0].text | fromjson) == .structuredContent)' <<<"$customers" >/dev/null
+jq '.result' <<<"$customers"
+
+post tools/call \
+    '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"get_customer_purchase_dates","arguments":{"customerId":1001}}}' \
+    200
+dates=$(read_reply 6)
+jq -e '.result | (.isError != true) and
+    (.structuredContent == {
+        customerId: 1001, purchaseDates: ["2026-10-03", "2026-10-08", "2026-11-05", "2026-11-15"]
+    }) and
+    ((.content[0].text | fromjson) == .structuredContent)' <<<"$dates" >/dev/null
+jq '.result' <<<"$dates"
+
+post tools/call \
+    '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"get_customer_purchase_dates","arguments":{"customerId":9999}}}' \
+    200
+unknown_dates=$(read_reply 7)
+jq -e '.result | (.isError == true) and (.structuredContent.error.code == "unknown_customer")' \
+    <<<"$unknown_dates" >/dev/null
+jq '.result' <<<"$unknown_dates"
 
 printf 'MCP smoke test passed.\n'
