@@ -306,6 +306,12 @@ sealed class McpTraceRedaction
     private static bool IsCredentialName(string name)
     {
         var normalized = string.Concat(name.Where(char.IsAsciiLetterOrDigit)).ToLowerInvariant();
+        if (normalized == "progresstoken")
+        {
+            // MCP uses this token for progress correlation; OpenCode can reuse the RPC ID as its value.
+            return false;
+        }
+
         return normalized is "authorization" or "proxyauthorization" or "cookie" or "setcookie" or "credential"
             or "credentials" or "passwd"
             || normalized.EndsWith("apikey", StringComparison.Ordinal)

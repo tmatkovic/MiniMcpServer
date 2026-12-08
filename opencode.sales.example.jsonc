@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "mini-sales": {
+        "type": "remote",
+        "url": "http://127.0.0.1:5000/mcp",
+        "codemode": false
+      }
+    }
+  },
+  "permissions": [
+    { "action": "mini-sales_*", "resource": "*", "effect": "deny" }
+  ],
+  "agents": {
+    "sales": {
+      "description": "Answer questions using the Mini MCP sales data",
+      "mode": "primary",
+      "permissions": [
+        { "action": "mini-sales_*", "resource": "*", "effect": "allow" }
+      ],
+      "system": "Use the Mini MCP Sales Server tools for questions about the sales dataset. Answer from tool results. Explain tool errors and say when a metric is unavailable."
+    }
+  }
+}
