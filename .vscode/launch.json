@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug Mini MCP Server",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build All",
+      "program": "${workspaceFolder}/bin/Debug/net10.0/MiniMcpServer.dll",
+      "args": ["--urls", "http://127.0.0.1:5000"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}
