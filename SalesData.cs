@@ -18,8 +18,6 @@ sealed class SalesData
         this.sales = sales;
     }
 
-    public int Count => sales.Length;
-
     public static SalesData Load(string path)
     {
         using var stream = File.OpenRead(path);

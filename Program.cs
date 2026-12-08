@@ -1,6 +1,10 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using DocumentFormat.OpenXml.Packaging;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders();
+
 if (string.IsNullOrWhiteSpace(builder.Configuration["urls"]))
 {
     builder.WebHost.UseUrls("http://127.0.0.1:5000");
@@ -12,6 +16,7 @@ SalesData sales;
 try
 {
     salesPath = Path.GetFullPath(salesPath, builder.Environment.ContentRootPath);
+    // Radnu knjigu učitavamo jednom; svi alati čitaju iste podatke iz memorije.
     sales = SalesData.Load(salesPath);
 }
 catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
@@ -21,14 +26,12 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
     return 1;
 }
 
-builder.Services.AddSingleton(sales);
-builder.Services.AddMcpServer().WithHttpTransport().WithTools(SalesTools.Create());
-builder.Services.AddSingleton<McpTraceLog>();
-builder.Services.AddHostedService(services => services.GetRequiredService<McpTraceLog>());
+var toolJson = new JsonSerializerOptions(JsonSerializerOptions.Web) { NumberHandling = JsonNumberHandling.Strict };
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools(new SalesTools(sales), toolJson);
 
 var app = builder.Build();
-app.UseMiddleware<McpTraceMiddleware>();
 app.MapMcp("/mcp");
-app.Logger.LogInformation("Loaded {SalesCount} sales rows from {SalesPath}.", sales.Count, salesPath);
 app.Run();
 return 0;
